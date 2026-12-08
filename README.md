@@ -156,3 +156,15 @@ The following standalone scripts predate the main application. They are kept for
 - Recognition is user-dependent. Signs recorded by one person may not be recognised reliably for another, which is why separate profiles are provided.
 - Performance depends on lighting, camera quality, and hands being clearly visible in the frame.
 - The system recognises discrete signs and does not interpret the grammar of any natural sign language, such as ASL or BSL. Facial expressions and body posture are not considered.
+
+## Contributing
+
+Contributions are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for development setup and pull request guidelines.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+### Third-party attributions
+
+- The bundled [`hand_landmarker.task`](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task) model is part of [Google MediaPipe](https://github.com/google-ai-edge/mediapipe) and is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
