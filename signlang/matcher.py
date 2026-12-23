@@ -60,11 +60,12 @@ def match_static(feat, signs, threshold):
 
 def match_motion(entries, now, signs, threshold):
     best_label, best_dist = None, INF
+    cache = {}
     for s in signs:
         if s["kind"] != "motion":
             continue
         for sample in s["samples"]:
-            d = motion_sample_distance(entries, now, sample, s["n_hands"])
+            d = motion_sample_distance(entries, now, sample, s["n_hands"], cache)
             if d < best_dist:
                 best_label, best_dist = s["label"], d
     if best_dist <= threshold:
@@ -88,7 +89,7 @@ class Recognition:
 class Recognizer:
     """
     Smooths detections, handles hold-to-add for still signs (only while the
-    hands are still) and fires moving signs as soon as they're completed.
+    hands are still) and fires moving signs when the movement finishes.
     The same still sign is only added again after it's released.
     """
 
@@ -104,6 +105,8 @@ class Recognizer:
         self.hold_start = 0.0
         self.last_added = None
         self.cooldown_until = 0.0
+        self.rest_since = None
+        self.motion_best = None         # (label, dist): best moving-sign match this movement
         self.flash = (None, 0.0, 0.0)   # (label, confidence, until)
         self.frame_no = 0
 
@@ -121,16 +124,26 @@ class Recognizer:
 
         speed = recent_speed(self.buffer, now)
         res = Recognition(speed=speed, moving=speed >= cfg.STILL_SPEED)
+        if speed < cfg.STILL_SPEED:
+            if self.rest_since is None:
+                self.rest_since = now
+        else:
+            self.rest_since = None
+        resting = self.rest_since is not None and now - self.rest_since >= cfg.MOTION_STOP_SECS
 
-        # Moving signs fire immediately when a recorded movement is completed
+        # Moving signs: while the hands move, remember the best match; decide
+        # once they come to rest, so the WHOLE movement is judged (a circle
+        # that starts out like a wave is still recognised as a circle).
         motion_threshold = threshold * cfg.MOTION_THRESHOLD_SCALE
-        if (any(s["kind"] == "motion" for s in signs)
-                and now >= self.cooldown_until
-                and self.frame_no % cfg.MOTION_CHECK_EVERY == 0
-                and self._moved_recently(now)):
-            label, dist = match_motion(list(self.buffer), now, signs, motion_threshold)
-            if label:
+        if any(s["kind"] == "motion" for s in signs) and now >= self.cooldown_until:
+            if self.frame_no % cfg.MOTION_CHECK_EVERY == 0 and self._moved_recently(now):
+                label, dist = match_motion(list(self.buffer), now, signs, motion_threshold)
+                if label and (self.motion_best is None or dist < self.motion_best[1]):
+                    self.motion_best = (label, dist)
+            if self.motion_best and resting:
+                label, dist = self.motion_best
                 conf = max(0.0, 1.0 - dist / motion_threshold)
+                self.motion_best = None
                 self.buffer.clear()
                 self.history.clear()
                 self.hold_label, self.last_added = None, None

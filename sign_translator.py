@@ -106,8 +106,9 @@ class App:
             self.set_status("Nothing to say yet", GREY)
         elif not self.speaker.available:
             self.set_status("No text-to-speech voice available", RED)
+        elif not self.speaker.enabled:
+            self.set_status(f"Voice is off (press V): {text}", GREY)
         else:
-            self.speaker.enabled = True if not cfg.SPEAK_EACH_WORD else self.speaker.enabled
             self.speaker.say(text)
             self.set_status(f"Speaking: {text}", GREEN)
         self.update_suggestions()

@@ -54,7 +54,7 @@ Recording an existing label with the same type and number of hands adds samples 
 ### Recognition and sentence construction
 
 - **Static signs** are added to the sentence after being held steady for one second. The same sign is not added again until it has been released.
-- **Moving signs** are added as soon as the movement is completed.
+- **Moving signs** are added when the movement is completed and the hands come to rest, so the whole movement is compared before a decision is made.
 - **Single-character labels** (for example `A` or `7`) are treated as fingerspelling and are joined into a word. Up to three completion suggestions are shown, which can be accepted with `1`, `2`, or `3`.
 
 Signs with the following reserved labels act as controls instead of words, so the sentence can be edited without using the keyboard:
@@ -117,9 +117,9 @@ Words used for fingerspelling suggestions are listed in [`signlang/data/common_w
 
 1. **Landmark detection.** MediaPipe Hand Landmarker produces 21 three-dimensional landmarks and a left/right classification for each visible hand.
 2. **Normalisation.** Landmarks are translated so that the wrist is the origin and scaled by palm size (the distance from the wrist to the middle-finger knuckle). This makes features independent of hand position and distance from the camera.
-3. **Static matching.** The live hand shape is compared to each stored sample using Euclidean distance. The comparison is evaluated across a range of wrist rotations (±30°), and includes weighted terms for depth and handedness. For two-hand signs, the distance is taken from the worse-matching hand, so both hands must match, plus a term for the relative position of the hands.
-4. **Dynamic matching.** Movements are encoded as sequences of hand shape and wrist trajectory, resampled to a fixed length, and compared with dynamic time warping (DTW). Several playback speeds are evaluated to allow for variation in signing speed.
-5. **Decision.** The closest sign below the matching threshold is accepted. Results are smoothed over consecutive frames to suppress flicker.
+3. **Static matching.** The live hand shape is compared to each stored sample using Euclidean distance, after rotating it about the wrist by the best-fitting angle (closed-form 2D Procrustes, limited to ±30°) so differences in wrist tilt are ignored. The distance includes weighted terms for depth and handedness. For two-hand signs, the distance is taken from the worse-matching hand, so both hands must match, plus a term for the relative position of the hands.
+4. **Dynamic matching.** Movements are encoded as sequences of hand shape and wrist trajectory, resampled to a fixed length, and compared with dynamic time warping (DTW). Several playback speeds are evaluated to allow for variation in signing speed. Candidate windows whose path length differs too much from the recording (for example, a half-finished movement) are rejected.
+5. **Decision.** The closest sign below the matching threshold is accepted. Static results are smoothed over consecutive frames to suppress flicker. For moving signs, the best match seen during the movement is accepted once the hands come to rest.
 
 ## Project structure
 
@@ -138,7 +138,16 @@ signlang/
   storage.py              Profiles, persistence, export, and import
   ui.py                   On-screen rendering
   data/common_words.txt   Vocabulary for fingerspelling suggestions
+tests/                    Automated tests using simulated hands
 hand_landmarker.task      MediaPipe hand landmark model
+```
+
+### Running the tests
+
+The test suite simulates hand landmarks, so it runs without a webcam:
+
+```bash
+python -m unittest discover tests -v
 ```
 
 ### Legacy tools

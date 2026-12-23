@@ -14,12 +14,7 @@ import numpy as np
 
 from . import config as cfg
 
-_ANGLES = np.radians(cfg.ROTATION_ANGLES)
-# (K, 2, 2) rotation matrices used for wrist-tilt tolerance
-_ROTATIONS = np.stack([
-    np.stack([np.cos(_ANGLES), -np.sin(_ANGLES)], axis=1),
-    np.stack([np.sin(_ANGLES),  np.cos(_ANGLES)], axis=1),
-], axis=1)
+_MAX_TILT = math.radians(cfg.MAX_TILT_DEG)
 
 
 def palm_size(lm):
@@ -74,12 +69,20 @@ def frame_features(hands):
 # -- Distances -----------------------------------------------------------------
 
 def xy_distance(a, b):
-    """Rotation-tolerant distance between two 42-float xy vectors."""
+    """
+    Distance between two 42-float xy vectors, after rotating `a` around the
+    wrist by whatever angle fits `b` best (up to MAX_TILT_DEG either way),
+    so a slightly different wrist tilt doesn't matter. The best angle has
+    a closed-form solution (2D Procrustes), clamped to the allowed range.
+    """
     pa = np.asarray(a, dtype=float).reshape(-1, 2)
     pb = np.asarray(b, dtype=float).reshape(-1, 2)
-    rotated = np.einsum("kij,nj->kni", _ROTATIONS, pa)        # (K, 21, 2)
-    d = np.sqrt(((rotated - pb) ** 2).sum(axis=(1, 2)))
-    return float(d.min())
+    cross = float(np.sum(pa[:, 0] * pb[:, 1] - pa[:, 1] * pb[:, 0]))
+    dot = float(np.sum(pa * pb))
+    theta = max(-_MAX_TILT, min(_MAX_TILT, math.atan2(cross, dot)))
+    c, s = math.cos(theta), math.sin(theta)
+    rotated = np.stack([pa[:, 0] * c - pa[:, 1] * s, pa[:, 0] * s + pa[:, 1] * c], axis=1)
+    return float(np.sqrt(((rotated - pb) ** 2).sum()))
 
 
 def hand_distance(live, saved):

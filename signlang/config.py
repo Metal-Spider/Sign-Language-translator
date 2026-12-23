@@ -32,7 +32,7 @@ MATCH_THRESHOLD  = 1.40     # higher = more lenient (adjust live with + / -)
 THRESHOLD_MIN    = 0.30
 THRESHOLD_MAX    = 3.50
 THRESHOLD_STEP   = 0.15
-ROTATION_ANGLES  = (-30, -20, -10, -5, 0, 5, 10, 20, 30)   # wrist-tilt tolerance
+MAX_TILT_DEG     = 30       # wrist may be tilted this much vs. the recording
 REL_WEIGHT       = 0.5      # how much the spacing between two hands matters
 Z_WEIGHT         = 0.35     # how much depth (fingers toward/away from camera) matters
 SIDE_PENALTY     = 0.6      # extra distance when the wrong hand (L vs R) is used
@@ -50,8 +50,9 @@ MOTION_RESAMPLE        = 16          # points each movement is resampled to
 MOTION_BAND            = 4           # DTW band width (how much timing may warp)
 MOTION_SHAPE_WEIGHT    = 0.5         # hand shape vs. path of the hand
 MOTION_TRAJ_WEIGHT     = 1.0
-MOTION_THRESHOLD_SCALE = 0.8         # moving-sign threshold = MATCH_THRESHOLD * this
+MOTION_THRESHOLD_SCALE = 0.6         # moving-sign threshold = MATCH_THRESHOLD * this
 MOTION_SPEED_SCALES    = (0.75, 1.0, 1.33)   # allow signing faster / slower
+MOTION_PATH_RATIO      = (0.5, 2.0)  # live path length vs. recorded must be within this
 MOTION_START_SPEED     = 2.0         # palm sizes per second that counts as "moving"
 MOTION_MIN_SECS        = 0.4
 MOTION_MAX_SECS        = 3.5
